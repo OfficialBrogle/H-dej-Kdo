@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1b4ba0">
+<title>Hádej, co/kdo jsem!</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231b4ba0'/%3E%3Ccircle cx='50' cy='50' r='30' fill='white'/%3E%3Ccircle cx='50' cy='50' r='20' fill='%23D20014'/%3E%3Ccircle cx='50' cy='50' r='8' fill='white'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body { margin:0; padding:0; height:100%; font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; background:#0d1b2a; color:#fff; overflow:hidden; }
+  #app { position:relative; width:100vw; height:100vh; }
+  .screen { position:absolute; inset:0; display:none; flex-direction:column; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .screen.active { display:flex; }
+
+  /* ---------- HOME ---------- */
+  #screen-home { background:#102a4c; padding:16px; align-items:stretch; gap:14px; }
+  #screen-home h1 { text-align:center; margin:6px 0 4px; font-size:1.6rem; }
+  .card { background:#17365e; border-radius:14px; padding:14px 16px; }
+  .card h2 { margin:0 0 10px; font-size:1.05rem; color:#ffd166; }
+  .categories { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px,1fr)); gap:10px; }
+  .cat-btn { background:#1f4b85; border:2px solid transparent; color:#fff; border-radius:12px; padding:14px 8px; font-size:0.95rem; cursor:pointer; text-align:center; }
+  .cat-btn.selected { border-color:#ffd166; background:#2a63ae; }
+  textarea#customWords { width:100%; min-height:70px; border-radius:10px; border:none; padding:10px; font-size:0.95rem; resize:vertical; }
+  .round-length { display:flex; gap:10px; flex-wrap:wrap; }
+  .pill-btn { background:#1f4b85; border:2px solid transparent; color:#fff; border-radius:999px; padding:10px 18px; cursor:pointer; font-size:0.95rem; }
+  .pill-btn.selected { border-color:#ffd166; background:#2a63ae; }
+  #playersEdit { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px,1fr)); gap:8px; margin-bottom:12px; }
+  #playersEdit input { width:100%; padding:8px; border-radius:8px; border:none; font-size:0.9rem; }
+  #playerSelect { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .player-pill { background:#1f4b85; border:2px solid transparent; color:#fff; border-radius:999px; padding:9px 16px; cursor:pointer; font-size:0.9rem; }
+  .player-pill.selected { border-color:#2ecc71; background:#1e8f4e; }
+  table#scoreboard { width:100%; border-collapse:collapse; margin-bottom:10px; }
+  table#scoreboard td { padding:6px 8px; border-bottom:1px solid #27446f; font-size:0.95rem; }
+  table#scoreboard td:last-child { text-align:right; font-weight:bold; color:#ffd166; }
+  .small-btn { background:#9f000f; color:#fff; border:none; border-radius:8px; padding:8px 14px; cursor:pointer; font-size:0.85rem; }
+  #startBtn { background:#D20014; color:#fff; border:none; border-radius:16px; padding:18px; font-size:1.3rem; font-weight:bold; cursor:pointer; margin:6px 0 20px; }
+  #startBtn:disabled { background:#555; }
+
+  /* ---------- READY ---------- */
+  #screen-ready { align-items:center; justify-content:center; text-align:center; background:#1b4ba0; gap:14px; }
+  #screen-ready p { font-size:1.3rem; margin:0; }
+  #countNum { font-size:7rem; font-weight:bold; }
+
+  /* ---------- GAME ---------- */
+  #screen-game { background:#1b4ba0; align-items:stretch; justify-content:center; position:relative; }
+  #topbar { position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; padding:10px 18px; font-size:1.1rem; font-weight:bold; z-index:3; }
+  #wordDisplay { flex:1; display:flex; align-items:center; justify-content:center; text-align:center; font-size:min(14vw, 5rem); font-weight:900; padding:20px; line-height:1.1; z-index:2; }
+  #flashOverlay { position:absolute; inset:0; opacity:0; pointer-events:none; transition:opacity .15s; display:flex; align-items:center; justify-content:center; font-size:3rem; font-weight:bold; z-index:4; }
+  .touch-zone { position:absolute; top:0; bottom:0; width:50%; z-index:1; }
+  #zoneSkip { left:0; } #zoneCorrect { right:0; }
+
+  /* ---------- RESULTS ---------- */
+  #screen-results { background:#102a4c; align-items:stretch; padding:18px; gap:12px; }
+  #screen-results h2 { text-align:center; margin:4px 0; }
+  #finalScore { text-align:center; font-size:1.8rem; font-weight:bold; color:#ffd166; }
+  #wordList { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+  .word-chip { padding:6px 12px; border-radius:999px; font-size:0.9rem; }
+  .word-chip.ok { background:#1e8f4e; }
+  .word-chip.skip { background:#555; }
+  .result-btn { flex:1; background:#1f4b85; color:#fff; border:none; border-radius:12px; padding:14px; font-size:1rem; cursor:pointer; }
+  .btn-row { display:flex; gap:10px; }
+
+  #rotate-hint { display:none; position:fixed; top:0; left:0; right:0; background:#D20014; color:#fff; text-align:center; padding:8px; font-size:0.9rem; z-index:999; }
+  @media (orientation: portrait) { #rotate-hint { display:block; } }
+</style>
+</head>
+<body>
+<div id="rotate-hint"> Otoč telefon na šířku (landscape) pro nejlepší zážitek</div>
+<div id="app">
+
+  <!-- HOME -->
+  <div id="screen-home" class="screen active">
+    <h1> Hádej, co/kdo jsem!</h1>
+
+    <div class="card">
+      <h2>1. Vyber kategorii</h2>
+      <div class="categories" id="categoryGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Vlastní balíček slov (nepovinné)</h2>
+      <textarea id="customWords" placeholder="Zadej vlastní slova oddělená čárkou nebo novým řádkem (např. jména rodiny, interní vtipy)..."></textarea>
+      <div style="margin-top:8px;"><button class="small-btn" id="saveCustomBtn"> Uložit a hrát vlastní balíček</button></div>
+    </div>
+
+    <div class="card">
+      <h2>3. Délka kola</h2>
+      <div class="round-length" id="roundLengthGroup">
+        <button class="pill-btn" data-sec="60">60 s</button>
+        <button class="pill-btn selected" data-sec="90">90 s</button>
+        <button class="pill-btn" data-sec="120">120 s</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>4. Hráči a skóre</h2>
+      <div id="playersEdit"></div>
+      <div style="margin-bottom:10px;"><button class="small-btn" id="savePlayersBtn"> Uložit jména</button></div>
+      <h2 style="margin-top:6px;">Kdo je teď na tahu?</h2>
+      <div id="playerSelect"></div>
+      <h2>Celkové skóre</h2>
+      <table id="scoreboard"></table>
+      <button class="small-btn" id="resetScoresBtn"> Vynulovat skóre</button>
+    </div>
+
+    <button id="startBtn" disabled> Spustit hru</button>
+  </div>
+
+  <!-- READY -->
+  <div id="screen-ready" class="screen">
+    <p> Přilož telefon displejem ven na čelo!</p>
+    <div id="countNum">3</div>
+  </div>
+
+  <!-- GAME -->
+  <div id="screen-game" class="screen">
+    <div id="topbar">
+      <span id="timerDisplay">90 s</span>
+      <span id="scoreDisplay">Skóre: 0</span>
+    </div>
+    <div class="touch-zone" id="zoneSkip"></div>
+    <div class="touch-zone" id="zoneCorrect"></div>
+    <div id="wordDisplay">Slovo</div>
+    <div id="flashOverlay"></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="screen-results" class="screen">
+    <h2 id="playerNameResult">Hráč</h2>
+    <div id="finalScore">Uhodnuto: 0 slov</div>
+    <div id="wordList"></div>
+    <h2>Celkové skóre</h2>
+    <table id="scoreboardResults"></table>
+    <div class="btn-row">
+      <button class="result-btn" id="playAgainBtn"> Stejný hráč, nové kolo</button>
+      <button class="result-btn" id="backHomeBtn"> Jiný hráč / kategorie</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ===================== DATA ===================== */
+const CATEGORIES = {
+  filmy: { label:" České filmy a pohádky", words:["Pyšná princezna","Tři oříšky pro Popelku","Byl jednou jeden král","S tebou mě baví svět","Vrchní, prchni!","Marečku, podejte mi pero!","Vesničko má středisková","Kolja","Obecná škola","Pelíšky","Samotáři","Účastníci zájezdu","Báječná léta pod psa","Slunce, seno, jahody","Slunce, seno a pár facek","Princ a Večernice","Z pekla štěstí","O princezně Jasněnce a létajícím ševci","Čertoviny","Anděl Páně","Tajemství staré bambitky","Tři bratři","Pupendo","Rebelové","Kameňák","Básníci","Sněženky a machři","Hoří, má panenko","Vratné lahve","Jak se krotí krokodýli","Mrazík","Pat a Mat","Krtek","Jáchyme, hoď ho do stroje","S čerty nejsou žerty"] },
+  zvirata: { label:" Zvířata", words:["Slon","Žirafa","Lev","Tygr","Medvěd","Vlk","Liška","Zajíc","Veverka","Ježek","Krtek","Had","Krokodýl","Delfín","Velryba","Žralok","Tučňák","Orel","Sova","Papoušek","Kočka","Pes","Kráva","Kůň","Ovce","Koza","Prase","Slepice","Kachna","Husa","Myš","Potkan","Netopýr","Žába","Motýl"] },
+  povolani: { label:" Povolání a činnosti", words:["Lékař","Učitel","Hasič","Policista","Kuchař","Pilot","Programátor","Zedník","Zahradník","Zpěvák","Herec","Malíř","Fotograf","Novinář","Účetní","Právník","Prodavač","Řidič autobusu","Zubař","Veterinář","Kadeřník","Krejčí","Pekař","Řezník","Elektrikář","Instalatér","Truhlář","Vědec","Astronaut","Spisovatel","Překladatel","Recepční","Číšník","Dirigent","Záchranář"] },
+  jidlo: { label:" Jídlo a pití", words:["Svíčková","Guláš","Knedlík","Bramboráky","Řízek","Rajská omáčka","Tatarák","Palačinky","Buchty","Koláče","Trdelník","Chlebíčky","Utopenci","Nakládaný hermelín","Česnečka","Gulášová polévka","Bramborový salát","Vánočka","Perník","Bábovka","Kremrole","Rohlík","Houska","Párek v rohlíku","Smažený sýr","Vepřo knedlo zelo","Zelí","Pivo","Víno","Limonáda","Kofola","Čaj","Káva","Cukroví","Jablečný štrůdl"] },
+  osobnosti: { label:" Slavné osobnosti a postavy", words:["Karel Gott","Karel IV.","Jan Hus","Václav Havel","Bedřich Smetana","Antonín Dvořák","Franz Kafka","Milan Kundera","Emil Zátopek","Jaromír Jágr","Dominik Hašek","Jára Cimrman","Zdeněk Svěrák","Miloš Forman","Jaroslav Hašek","Karel Čapek","Božena Němcová","Alfons Mucha","Ivan Lendl","Petra Kvitová","Karel Zeman","Jan Werich","Vlasta Burian","Jiří Suchý","Jiří Voskovec","Marek Eben","Iva Pazderková","Ewa Farna","Lucie Bílá","Helena Vondráčková","Tomáš Garrigue Masaryk","Gregor Mendel"] },
+  mix: { label:" Rodinný mix", words:["Dovolená","Vánoce","Velikonoce","Narozeniny","Svatba","Škola","Práce","Fotbal","Hokej","Tanec","Zpěv","Kreslení","Vaření","Pečení","Zahrada","Výlet","Kemp","Hory","Moře","Rybaření","Čtení","Film","Divadlo","Koncert","Muzeum","ZOO","Bazén","Kolo","Běhání","Jóga","Spánek","Snídaně","Oběd","Večeře","Dárek"] },
+  vlastni: { label:" Vlastní balíček", words:[] }
+};
+
+const DEFAULT_PLAYERS = ["Hráč 1","Hráč 2","Hráč 3","Hráč 4","Hráč 5"];
+const TILT_THRESHOLD = 28;
+const DEADZONE = 10;
+
+/* ===================== STATE ===================== */
+let state = {
+  category:null, roundLength:90, currentPlayer:null,
+  pool:[], currentWord:"", score:0, guessed:[], skipped:[],
+  timeLeft:90, timerInterval:null, neutralTilt:null, waitingForNeutral:false, actionLocked:false
+};
+let players = DEFAULT_PLAYERS.slice();
+let scores = {};
+let audioCtx = null;
+let wakeLock = null;
+let lastTiltValue = 0;
+
+/* ===================== PERSISTENCE ===================== */
+function loadPlayers(){
+  const saved = localStorage.getItem('hh_players');
+  players = saved ? JSON.parse(saved) : DEFAULT_PLAYERS.slice();
+}
+function savePlayers(){ localStorage.setItem('hh_players', JSON.stringify(players)); }
+function loadScores(){
+  const saved = localStorage.getItem('hh_scores');
+  scores = saved ? JSON.parse(saved) : {};
+  players.forEach(p => { if (!(p in scores)) scores[p] = 0; });
+}
+function saveScores(){ localStorage.setItem('hh_scores', JSON.stringify(scores)); }
+function loadCustomWords(){
+  return localStorage.getItem('hh_custom_words') || "";
+}
+function saveCustomWords(text){ localStorage.setItem('hh_custom_words', text); }
+
+/* ===================== UTIL ===================== */
+function shuffle(arr){
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ===================== RENDER: HOME ===================== */
+function renderCategories(){
+  const grid = document.getElementById('categoryGrid');
+  grid.innerHTML = "";
+  Object.entries(CATEGORIES).forEach(([key, cat]) => {
+    const btn = document.createElement('div');
+    btn.className = 'cat-btn' + (state.category === key ? ' selected' : '');
+    btn.textContent = cat.label;
+    btn.onclick = () => { state.category = key; renderCategories(); updateStartBtn(); };
+    grid.appendChild(btn);
+  });
+}
+function renderPlayersEdit(){
+  const wrap = document.getElementById('playersEdit');
+  wrap.innerHTML = "";
+  players.forEach((p, i) => {
+    const input = document.createElement('input');
+    input.value = p;
+    input.placeholder = `Hráč ${i+1}`;
+    input.oninput = () => { players[i] = input.value || `Hráč ${i+1}`; };
+    wrap.appendChild(input);
+  });}
+function renderPlayerSelect(){
+  const wrap = document.getElementById('playerSelect');
+  wrap.innerHTML = "";
+  players.forEach((p) => {
+    const pill = document.createElement('div');
+    pill.className = 'player-pill' + (state.currentPlayer === p ? ' selected' : '');
+    pill.textContent = p;
+    pill.onclick = () => { state.currentPlayer = p; renderPlayerSelect(); updateStartBtn(); };
+    wrap.appendChild(pill);
+  });
+}
+function renderScoreboard(tableId){
+  const table = document.getElementById(tableId);
+  table.innerHTML = "";
+  const sorted = players.slice().sort((a,b) => (scores[b]||0) - (scores[a]||0));
+  sorted.forEach(p => {
+    const row = document.createElement('tr');
+    const tdName = document.createElement('td');
+    tdName.textContent = p;
+    const tdScore = document.createElement('td');
+    tdScore.textContent = scores[p] || 0;
+    row.appendChild(tdName);
+    row.appendChild(tdScore);
+    table.appendChild(row);
+  });
+}
+function renderRoundLength(){
+  document.querySelectorAll('#roundLengthGroup .pill-btn').forEach(btn => {
+    btn.classList.toggle('selected', parseInt(btn.dataset.sec) === state.roundLength);
+    btn.onclick = () => {
+      state.roundLength = parseInt(btn.dataset.sec);
+      renderRoundLength();
+    };
+  });
+}
+function updateStartBtn(){
+  const btn = document.getElementById('startBtn');
+  const catReady = state.category && (state.category !== 'vlastni' || CATEGORIES.vlastni.words.length > 0);
+  btn.disabled = !(catReady && state.currentPlayer);
+}
+
+/* ===================== INIT HOME ===================== */
+function initHome(){
+  loadPlayers();
+  loadScores();
+  const customText = loadCustomWords();
+  document.getElementById('customWords').value = customText;
+  if (customText.trim()){
+    CATEGORIES.vlastni.words = customText.split(/[\n,]+/).map(w => w.trim()).filter(Boolean);
+  }
+  renderCategories();
+  renderPlayersEdit();
+  renderPlayerSelect();
+  renderScoreboard('scoreboard');
+  renderRoundLength();
+  updateStartBtn();
+}
+
+document.getElementById('saveCustomBtn').onclick = () => {
+  const text = document.getElementById('customWords').value;
+  saveCustomWords(text);
+  CATEGORIES.vlastni.words = text.split(/[\n,]+/).map(w => w.trim()).filter(Boolean);
+  state.category = 'vlastni';
+  renderCategories();
+  updateStartBtn();
+  alert('Vlastní balíček uložen (' + CATEGORIES.vlastni.words.length + ' slov).');
+};
+document.getElementById('savePlayersBtn').onclick = () => {
+  savePlayers();
+  loadScores();
+  renderPlayerSelect();
+  renderScoreboard('scoreboard');
+  alert('Jména hráčů uložena.');
+};
+document.getElementById('resetScoresBtn').onclick = () => {
+  if (confirm('Opravdu vynulovat celkové skóre všech hráčů?')){
+    players.forEach(p => scores[p] = 0);
+    saveScores();
+    renderScoreboard('scoreboard');
+  }
+};
+
+/* ===================== AUDIO ===================== */
+function ensureAudio(){
+  if (!audioCtx){
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+function playTone(freq, duration, type='sine', startGain=0.25){
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(startGain, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+function playBeep(){ playTone(880, 0.15, 'sine', 0.3); }
+function playCorrectSound(){
+  playTone(523, 0.12, 'sine', 0.3);
+  setTimeout(() => playTone(784, 0.18, 'sine', 0.3), 110);
+}
+function playSkipSound(){
+  playTone(220, 0.25, 'sawtooth', 0.25);
+}
+function playTick(){ playTone(1000, 0.06, 'square', 0.15); }
+function playGong(){
+  playTone(140, 0.9, 'sine', 0.35);
+  playTone(210, 0.9, 'sine', 0.2);
+}
+
+/* ===================== WAKE LOCK ===================== */
+async function requestWakeLock(){
+  try {
+    if ('wakeLock' in navigator){
+      wakeLock = await navigator.wakeLock.request('screen');
+    }
+  } catch(e){ console.warn('Wake Lock error', e); }
+}
+function releaseWakeLock(){
+  if (wakeLock){ wakeLock.release().catch(()=>{}); wakeLock = null; }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && document.getElementById('screen-game').classList.contains('active')){
+    requestWakeLock();
+  }
+});
+
+/* ===================== START GAME FLOW ===================== */
+document.getElementById('startBtn').onclick = async () => {
+  ensureAudio();
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
+    try { await DeviceOrientationEvent.requestPermission(); } catch(e){ console.warn(e); }
+  }
+  await requestWakeLock();
+  startRound();
+};
+
+function buildPool(){
+  const words = CATEGORIES[state.category].words;
+  state.pool = shuffle(words);
+}
+
+function startRound(){
+  buildPool();
+  state.score = 0;
+  state.guessed = [];
+  state.skipped = [];
+  state.timeLeft = state.roundLength;
+  state.neutralTilt = null;
+  state.waitingForNeutral = false;
+  state.actionLocked = false;
+  showScreen('screen-ready');
+  runCountdown();
+}
+
+function runCountdown(){
+  let n = 3;
+  const numEl = document.getElementById('countNum');
+  numEl.textContent = n;
+  playBeep();
+  const interval = setInterval(() => {
+    n--;
+    if (n > 0){
+      numEl.textContent = n;
+      playBeep();
+    } else {
+      clearInterval(interval);
+      beginGame();
+    }
+  }, 1000);
+}
+
+function beginGame(){
+  showScreen('screen-game');
+  document.getElementById('timerDisplay').textContent = state.timeLeft + ' s';
+  document.getElementById('scoreDisplay').textContent = 'Skóre: 0';
+  nextWord();
+  startTimer();
+  window.addEventListener('deviceorientation', onTilt);
+}
+
+function startTimer(){
+  clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(() => {
+    state.timeLeft--;
+    document.getElementById('timerDisplay').textContent = state.timeLeft + ' s';
+    if (state.timeLeft <= 5 && state.timeLeft > 0){
+      playTick();
+    }
+    if (state.timeLeft <= 0){
+      clearInterval(state.timerInterval);
+      playGong();
+      endRound();
+    }
+  }, 1000);
+}
+
+function nextWord(){
+  if (state.pool.length === 0){
+    state.pool = shuffle(CATEGORIES[state.category].words);
+  }
+  state.currentWord = state.pool.pop();
+  document.getElementById('wordDisplay').textContent = state.currentWord;
+}
+
+function registerResult(correct){
+  if (state.actionLocked) return;
+  state.actionLocked = true;
+  const flash = document.getElementById('flashOverlay');
+  if (correct){
+    state.score++;
+    state.guessed.push(state.currentWord);
+    document.getElementById('scoreDisplay').textContent = 'Skóre: ' + state.score;
+    flash.style.background = '#2ecc71';
+    flash.textContent = 'UHODNUTO!';
+    playCorrectSound();
+  } else {
+    state.skipped.push(state.currentWord);
+    flash.style.background = '#c0392b';
+    flash.textContent = 'PŘESKOČENO';
+    playSkipSound();
+  }
+  flash.style.opacity = '1';
+  setTimeout(() => {
+    flash.style.opacity = '0';
+    if (state.timeLeft > 0){
+      nextWord();
+    }
+    state.actionLocked = false;
+  }, 600);
+}
+
+/* ---- Tilt control with hysteresis ---- */
+function onTilt(e){
+  if (e.beta === null) return;
+  const beta = e.beta;
+  if (state.neutralTilt === null){
+    state.neutralTilt = beta;
+    return;
+  }
+  const diff = beta - state.neutralTilt;
+  lastTiltValue = diff;
+
+  if (state.waitingForNeutral){
+    if (Math.abs(diff) < DEADZONE){
+      state.waitingForNeutral = false;
+    }
+    return;
+  }
+  if (state.actionLocked) return;
+
+  if (diff > TILT_THRESHOLD){
+    state.waitingForNeutral = true;
+    registerResult(true);
+  } else if (diff < -TILT_THRESHOLD){
+    state.waitingForNeutral = true;
+    registerResult(false);
+  }
+}
+
+/* ---- Touch fallback ---- */
+document.getElementById('zoneCorrect').addEventListener('click', () => registerResult(true));
+document.getElementById('zoneSkip').addEventListener('click', () => registerResult(false));
+
+/* ===================== END ROUND / RESULTS ===================== */
+function endRound(){
+  window.removeEventListener('deviceorientation', onTilt);
+  releaseWakeLock();
+  scores[state.currentPlayer] = (scores[state.currentPlayer] || 0) + state.score;
+  saveScores();
+
+  document.getElementById('playerNameResult').textContent = state.currentPlayer;
+  document.getElementById('finalScore').textContent = 'Uhodnuto: ' + state.score + ' slov (tohle kolo)';
+  const list = document.getElementById('wordList');
+  list.innerHTML = "";
+  state.guessed.forEach(w => {
+    const chip = document.createElement('span');
+    chip.className = 'word-chip ok';
+    chip.textContent = ' ' + w;
+    list.appendChild(chip);
+  });
+  state.skipped.forEach(w => {
+    const chip = document.createElement('span');
+    chip.className = 'word-chip skip';
+    chip.textContent = ' ' + w;
+    list.appendChild(chip);
+  });
+  renderScoreboard('scoreboardResults');
+  showScreen('screen-results');
+}
+
+document.getElementById('playAgainBtn').onclick = async () => {
+  await requestWakeLock();
+  startRound();
+};
+document.getElementById('backHomeBtn').onclick = () => {
+  renderScoreboard('scoreboard');
+  renderPlayerSelect();
+  showScreen('screen-home');
+};
+
+/* ===================== BOOT ===================== */
+initHome();
+</script>
+</body>
+</html>
