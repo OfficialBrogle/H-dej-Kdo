@@ -432,7 +432,8 @@ function beginGame(){
   document.getElementById('scoreDisplay').textContent = state.score;
   nextWord();
   startTimer();
-  window.addEventListener('deviceorientation', onTilt);
+    window.addEventListener('devicemotion', onMotion);
+
 }
 
 function startTimer(){
@@ -526,7 +527,7 @@ document.getElementById('zoneSkip').addEventListener('click', () => registerResu
 
 /* ===================== END ROUND / RESULTS ===================== */
 function endRound(){
-  window.removeEventListener('deviceorientation', onTilt);
+  window.removeEventListener('devicemotion', onMotion);
   releaseWakeLock();
   scores[state.currentPlayer] = (scores[state.currentPlayer] || 0) + state.score;
   saveScores();
