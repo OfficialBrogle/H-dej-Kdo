@@ -491,13 +491,17 @@ function registerResult(correct){
   }, 600);
 }
 
-/* ---- Tilt control: telefon se fyzicky drží NA VÝŠKU (obsah je vizuálně
-   otočený přes CSS). Proto čteme přímo beta, žádné zjišťování orientace. ---- */
+//* ---- Tilt control: telefon se fyzicky drží NA VÝŠKU (obsah je vizuálně otočený přes CSS). Čteme beta a ošetřujeme "přetočení" přes ±180°. ---- */
+function normalizeAngle(a){
+  while (a > 180) a -= 360;
+  while (a < -180) a += 360;
+  return a;
+}
 function onTilt(e){
   if (e.beta === null) return;
   const beta = e.beta;
   if (state.neutralTilt === null){ state.neutralTilt = beta; return; }
-  const diff = beta - state.neutralTilt;
+  const diff = normalizeAngle(beta - state.neutralTilt);
 
   if (state.waitingForNeutral){
     if (Math.abs(diff) < DEADZONE) state.waitingForNeutral = false;
