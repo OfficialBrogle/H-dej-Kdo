@@ -383,9 +383,14 @@ document.addEventListener('visibilitychange', () => {
 /* ===================== START GAME FLOW ===================== */
 document.getElementById('startBtn').onclick = async () => {
   ensureAudio();
+  const permTasks = [];
   if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
-    try { await DeviceOrientationEvent.requestPermission(); } catch(e){ console.warn(e); }
+    permTasks.push(DeviceOrientationEvent.requestPermission().catch(()=>{}));
   }
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function'){
+    permTasks.push(DeviceMotionEvent.requestPermission().catch(()=>{}));
+  }
+  if (permTasks.length) await Promise.all(permTasks);
   await requestWakeLock();
   state.queue = players.filter(p => p && p.trim());
   state.queueIndex = 0;
