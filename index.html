@@ -17,7 +17,7 @@
   .screen { position:absolute; inset:0; display:none; flex-direction:column; overflow-y:auto; -webkit-overflow-scrolling:touch; }
   .screen.active { display:flex; }
 
-  /* ---------- HOME ---------- */
+  /* ---------- HOME (vždy normálně na výšku, scrollovatelné) ---------- */
   #screen-home { background:linear-gradient(160deg,#FFF4E0,#FFE1EC); padding:16px; align-items:stretch; gap:16px; }
   #screen-home h1 { text-align:center; margin:8px 0 0; font-size:2rem; font-weight:800; color:#FF6B6B; text-shadow:2px 2px 0 #fff; }
   .card { background:#fff; border-radius:28px; padding:18px; box-shadow:0 6px 0 rgba(0,0,0,0.08); }
@@ -43,22 +43,37 @@
   #startBtn { background:#FF6B6B; color:#fff; border:none; border-radius:24px; padding:20px; font-size:1.5rem; font-weight:800; cursor:pointer; margin:4px 0 24px; box-shadow:0 6px 0 #B8302F; }
   #startBtn:disabled { background:#ccc; box-shadow:none; }
 
+  /* ---------- ROTATED WRAPPER (ready + game screens) ---------- */
+  /* Trik: tyto dvě obrazovky se vizuálně otočí o 90°, takže i když telefon
+     fyzicky držíš na výšku, obsah vypadá jako landscape na celou obrazovku.
+     Senzor pak čteme podle skutečné (fyzické) orientace telefonu. */
+  .rotated-screen { background:#4A6FA5; }
+  .rotate-wrapper {
+    position:absolute;
+    top:50%; left:50%;
+    width:100vh; height:100vw;
+    transform:translate(-50%,-50%) rotate(90deg);
+    display:flex; flex-direction:column;
+  }
+
   /* ---------- READY ---------- */
-  #screen-ready { align-items:center; justify-content:center; text-align:center; background:linear-gradient(160deg,#4ECDC4,#4A6FA5); gap:14px; color:#fff; }
+  #screen-ready { background:linear-gradient(160deg,#4ECDC4,#4A6FA5); }
+  #screen-ready .rotate-wrapper { align-items:center; justify-content:center; text-align:center; gap:14px; color:#fff; }
   #readyPlayerName { font-size:1.6rem; font-weight:800; }
   #screen-ready p { font-size:1.3rem; margin:0; font-weight:600; }
   #countNum { font-size:8rem; font-weight:800; }
 
   /* ---------- GAME ---------- */
-  #screen-game { background:#4A6FA5; align-items:stretch; justify-content:center; position:relative; transition:background .15s; }
+  #screen-game { background:#4A6FA5; position:relative; transition:background .15s; }
+  #screen-game .rotate-wrapper { align-items:stretch; justify-content:center; position:relative; }
   #topbar { position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; padding:14px 18px; z-index:3; pointer-events:none; }
   .badge { background:rgba(255,255,255,0.25); border-radius:999px; padding:8px 16px; font-size:1.1rem; font-weight:800; color:#fff; }
-  #wordDisplay { flex:1; display:flex; align-items:center; justify-content:center; text-align:center; font-size:min(16vw, 6rem); font-weight:800; padding:20px; line-height:1.1; z-index:2; color:#fff; }
-  #flashOverlay { position:absolute; inset:0; opacity:0; pointer-events:none; transition:opacity .15s; display:flex; align-items:center; justify-content:center; font-size:3.5rem; font-weight:800; z-index:4; color:#fff; }
+  #wordDisplay { flex:1; display:flex; align-items:center; justify-content:center; text-align:center; font-size:min(12vw, 6rem); font-weight:800; padding:20px; line-height:1.1; z-index:2; color:#fff; }
+  #flashOverlay { position:absolute; inset:0; opacity:0; pointer-events:none; transition:opacity .15s; display:flex; align-items:center; justify-content:center; font-size:3rem; font-weight:800; z-index:4; color:#fff; }
   .touch-zone { position:absolute; left:0; right:0; height:50%; z-index:1; }
   #zoneSkip { bottom:0; } #zoneCorrect { top:0; }
 
-  /* ---------- RESULTS ---------- */
+  /* ---------- RESULTS (normální, na výšku) ---------- */
   #screen-results { background:linear-gradient(160deg,#FFF4E0,#FFE1EC); align-items:stretch; padding:20px; gap:14px; }
   #screen-results h2 { text-align:center; margin:4px 0; color:#4A6FA5; font-weight:800; }
   #finalScore { text-align:center; font-size:2rem; font-weight:800; color:#FF6B6B; }
@@ -70,13 +85,9 @@
   #backHomeBtn { background:#F0F4FF; color:#4A6FA5; box-shadow:0 5px 0 #CBD7F0; }
   .btn-row { display:flex; gap:10px; }
   #allDoneMsg { text-align:center; font-size:1.3rem; font-weight:700; color:#4A6FA5; }
-
-  #rotate-hint { display:none; position:fixed; top:0; left:0; right:0; background:#FF6B6B; color:#fff; text-align:center; padding:8px; font-size:0.9rem; font-weight:700; z-index:999; }
-  @media (orientation: portrait) { #rotate-hint { display:block; } }
 </style>
 </head>
 <body>
-<div id="rotate-hint">📱 Otoč telefon na šířku (landscape) pro nejlepší zážitek</div>
 <div id="app">
 
   <!-- HOME -->
@@ -115,23 +126,27 @@
     <button id="startBtn" disabled>▶️ Spustit hru</button>
   </div>
 
-  <!-- READY -->
-  <div id="screen-ready" class="screen">
-    <div id="readyPlayerName">Na tahu: ...</div>
-    <p>🤳 Přilož telefon displejem ven na čelo!</p>
-    <div id="countNum">3</div>
+  <!-- READY (rotated) -->
+  <div id="screen-ready" class="screen rotated-screen">
+    <div class="rotate-wrapper">
+      <div id="readyPlayerName">Na tahu: ...</div>
+      <p>🤳 Přilož telefon displejem ven na čelo!</p>
+      <div id="countNum">3</div>
+    </div>
   </div>
 
-  <!-- GAME -->
-  <div id="screen-game" class="screen">
-    <div id="topbar">
-      <span id="timerDisplay" class="badge">90 s</span>
-      <span id="scoreDisplay" class="badge">0</span>
+  <!-- GAME (rotated) -->
+  <div id="screen-game" class="screen rotated-screen">
+    <div class="rotate-wrapper">
+      <div id="topbar">
+        <span id="timerDisplay" class="badge">90 s</span>
+        <span id="scoreDisplay" class="badge">0</span>
+      </div>
+      <div class="touch-zone" id="zoneSkip"></div>
+      <div class="touch-zone" id="zoneCorrect"></div>
+      <div id="wordDisplay">Slovo</div>
+      <div id="flashOverlay"></div>
     </div>
-    <div class="touch-zone" id="zoneSkip"></div>
-    <div class="touch-zone" id="zoneCorrect"></div>
-    <div id="wordDisplay">Slovo</div>
-    <div id="flashOverlay"></div>
   </div>
 
   <!-- RESULTS -->
@@ -158,7 +173,7 @@ const CATEGORIES = {
   povolani: { label:"Povolání a činnosti", emoji:"👷", words:["Lékař","Učitel","Hasič","Policista","Kuchař","Pilot","Programátor","Zedník","Zahradník","Zpěvák","Herec","Malíř","Fotograf","Novinář","Účetní","Právník","Prodavač","Řidič autobusu","Zubař","Veterinář","Kadeřník","Krejčí","Pekař","Řezník","Elektrikář","Instalatér","Truhlář","Vědec","Astronaut","Spisovatel","Překladatel","Recepční","Číšník","Dirigent","Záchranář"] },
   jidlo: { label:"Jídlo a pití", emoji:"🍽️", words:["Svíčková","Guláš","Knedlík","Bramboráky","Řízek","Rajská omáčka","Tatarák","Palačinky","Buchty","Koláče","Trdelník","Chlebíčky","Utopenci","Nakládaný hermelín","Česnečka","Gulášová polévka","Bramborový salát","Vánočka","Perník","Bábovka","Kremrole","Rohlík","Houska","Párek v rohlíku","Smažený sýr","Vepřo knedlo zelo","Zelí","Pivo","Víno","Limonáda","Kofola","Čaj","Káva","Cukroví","Jablečný štrůdl"] },
   mix: { label:"Rodinný mix", emoji:"👨‍👩‍👧‍👦", words:["Dovolená","Vánoce","Velikonoce","Narozeniny","Svatba","Škola","Práce","Fotbal","Hokej","Tanec","Zpěv","Kreslení","Vaření","Pečení","Zahrada","Výlet","Kemp","Hory","Moře","Rybaření","Čtení","Film","Divadlo","Koncert","Muzeum","ZOO","Bazén","Kolo","Běhání","Jóga","Spánek","Snídaně","Oběd","Večeře","Dárek"] },
-  ovoce: { label:"Ovoce", emoji:"🍎", words:["Jablko","Hruška","Banán","Pomeranč","Mandarinka","Citron","Grapefruit","Jahoda","Malina","Ostružina","Borůvka","Rybíz","Angrešt","Třešeň","Višeň","Meruňka","Broskev","Švestka","Hroznové víno","Meloun","Vodní meloun","Ananas","Kiwi","Mango","Banán","Granátové jablko","Fík","Datle","Kokos","Liči","Avokádo","Blumy","Kaki","Papája","Maracuja"] },
+  ovoce: { label:"Ovoce", emoji:"🍎", words:["Jablko","Hruška","Banán","Pomeranč","Mandarinka","Citron","Grapefruit","Jahoda","Malina","Ostružina","Borůvka","Rybíz","Angrešt","Třešeň","Višeň","Meruňka","Broskev","Švestka","Hroznové víno","Meloun","Vodní meloun","Ananas","Kiwi","Mango","Granátové jablko","Fík","Datle","Kokos","Liči","Avokádo","Blumy","Kaki","Papája","Maracuja","Citrón"] },
   zelenina: { label:"Zelenina", emoji:"🥕", words:["Mrkev","Brambora","Cibule","Česnek","Rajče","Okurka","Paprika","Zelí","Květák","Brokolice","Špenát","Salát","Ředkvička","Celer","Petržel","Pórek","Dýně","Cuketa","Lilek","Fazole","Hrách","Čočka","Kukuřice","Chřest","Řepa","Zázvor","Chilli papričky","Kedluben","Pastinák","Žampiony","Hlávkový salát","Tuřín","Křen","Pažitka","Artyčok"] },
   domacnost: { label:"Věci v domácnosti", emoji:"🏠", words:["Televize","Gauč","Postel","Lampa","Polštář","Deka","Hrnec","Pánev","Talíř","Hrnek","Lžíce","Vidlička","Nůž","Lednice","Pračka","Myčka","Mikrovlnka","Žehlička","Vysavač","Koberec","Zrcadlo","Skříň","Komoda","Záclona","Peřina","Budík","Kartáček na zuby","Mýdlo","Ručník","Klíče","Dálkový ovladač","Svíčka","Váza","Obraz","Košík na prádlo"] },
   venku: { label:"Věci venku", emoji:"🌳", words:["Strom","Lavička","Houpačka","Skluzavka","Kolo","Koloběžka","Míč","Deštník","Plot","Zahradní hadice","Trampolína","Bazén","Stan","Ohniště","Rybník","Potok","Hora","Les","Louka","Kámen","Pískoviště","Žebřík","Kolotoč","Pouliční lampa","Odpadkový koš","Autobusová zastávka","Parkoviště","Fontána","Most","Cyklostezka","Zahrádka","Skalka","Altán","Slunečník","Lopata"] },
@@ -476,27 +491,13 @@ function registerResult(correct){
   }, 600);
 }
 
-/* ---- Tilt control: orientation-aware, only up (correct) / down (wrong) ---- */
-function getScreenAngle(){
-  if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle;
-  if (typeof window.orientation === 'number') return window.orientation;
-  return 0;
-}
-function getTiltValue(e){
-  const angle = getScreenAngle();
-  switch (angle){
-    case 90:  return e.gamma;
-    case -90:
-    case 270: return -e.gamma;
-    case 180: return -e.beta;
-    default:  return e.beta; // 0
-  }
-}
+/* ---- Tilt control: telefon se fyzicky drží NA VÝŠKU (obsah je vizuálně
+   otočený přes CSS). Proto čteme přímo beta, žádné zjišťování orientace. ---- */
 function onTilt(e){
-  const val = getTiltValue(e);
-  if (val === null || val === undefined) return;
-  if (state.neutralTilt === null){ state.neutralTilt = val; return; }
-  const diff = val - state.neutralTilt;
+  if (e.beta === null) return;
+  const beta = e.beta;
+  if (state.neutralTilt === null){ state.neutralTilt = beta; return; }
+  const diff = beta - state.neutralTilt;
 
   if (state.waitingForNeutral){
     if (Math.abs(diff) < DEADZONE) state.waitingForNeutral = false;
@@ -506,15 +507,14 @@ function onTilt(e){
 
   if (diff < -TILT_THRESHOLD){
     state.waitingForNeutral = true;
-    registerResult(true); // tilt up = correct
+    registerResult(true); // náklon nahoru = správně
   } else if (diff > TILT_THRESHOLD){
     state.waitingForNeutral = true;
-    registerResult(false); // tilt down = wrong
+    registerResult(false); // náklon dolů = špatně
   }
 }
 
-
-/* ---- Touch fallback: top half = correct, bottom half = wrong ---- */
+/* ---- Touch fallback: horní půlka (vizuálně) = správně, dolní = špatně ---- */
 document.getElementById('zoneCorrect').addEventListener('click', () => registerResult(true));
 document.getElementById('zoneSkip').addEventListener('click', () => registerResult(false));
 
