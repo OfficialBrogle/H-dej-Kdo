@@ -487,41 +487,34 @@ function registerResult(correct){
   }, 600);
 }
 
-/* ---- Tilt control: telefon se fyzicky drží NA ŠÍŘKU. Používáme gamma
-   a znaménko otáčíme podle toho, kam směřuje top telefonu (doleva/doprava). ---- */
-function normalizeAngle(a){
-  while (a > 180) a -= 360;
-  while (a < -180) a += 360;
-  return a;
-}
-function getScreenAngle(){
-  if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle;
-  if (typeof window.orientation === 'number') return window.orientation;
-  return 0;
-}
-function getTiltValue(e){
-  const angle = ((getScreenAngle() % 360) + 360) % 360;
-  if (angle === 90)  return -e.gamma;  // top telefonu doleva
-  if (angle === 270) return e.gamma;   // top telefonu doprava
-  if (angle === 180) return -e.beta;
-  return e.beta; // 0 = portrait fallback
-}
-function onTilt(e){
-  const val = getTiltValue(e);
-  if (val === null || val === undefined) return;
+/* ---- Tilt control: raw gravity vector (funguje nezávisle na směru top telefonu) ---- */
+const Z_THRESHOLD = 3.0;
+const Z_DEADZONE = 1.0;
+
+function onMotion(e){
+  const g = e.accelerationIncludingGravity;
+  const debugEl = document.getElementById('debugInfo');
+  if (debugEl){
+    debugEl.textContent = g ?
+      `x:${(g.x||0).toFixed(1)} y:${(g.y||0).toFixed(1)} z:${(g.z||0).toFixed(1)} | neutral:${state.neutralTilt !== null ? state.neutralTilt.toFixed(1) : '—'}`
+      : 'žádná data ze senzoru!';
+  }
+  if (!g || g.z === null || g.z === undefined) return;
+  const val = g.z;
+
   if (state.neutralTilt === null){ state.neutralTilt = val; return; }
-  const diff = normalizeAngle(val - state.neutralTilt);
+  const diff = val - state.neutralTilt;
 
   if (state.waitingForNeutral){
-    if (Math.abs(diff) < DEADZONE) state.waitingForNeutral = false;
+    if (Math.abs(diff) < Z_DEADZONE) state.waitingForNeutral = false;
     return;
   }
   if (state.actionLocked) return;
 
-  if (diff < -TILT_THRESHOLD){
+  if (diff > Z_THRESHOLD){
     state.waitingForNeutral = true;
     registerResult(true); // náklon dolů = uhodnuto
-  } else if (diff > TILT_THRESHOLD){
+  } else if (diff < -Z_THRESHOLD){
     state.waitingForNeutral = true;
     registerResult(false); // náklon nahoru = přeskočeno
   }
