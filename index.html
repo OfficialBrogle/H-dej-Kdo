@@ -476,12 +476,27 @@ function registerResult(correct){
   }, 600);
 }
 
-/* ---- Tilt control: only up (correct) / down (wrong), no sides ---- */
+/* ---- Tilt control: orientation-aware, only up (correct) / down (wrong) ---- */
+function getScreenAngle(){
+  if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle;
+  if (typeof window.orientation === 'number') return window.orientation;
+  return 0;
+}
+function getTiltValue(e){
+  const angle = getScreenAngle();
+  switch (angle){
+    case 90:  return e.gamma;
+    case -90:
+    case 270: return -e.gamma;
+    case 180: return -e.beta;
+    default:  return e.beta; // 0
+  }
+}
 function onTilt(e){
-  if (e.beta === null) return;
-  const beta = e.beta;
-  if (state.neutralTilt === null){ state.neutralTilt = beta; return; }
-  const diff = beta - state.neutralTilt;
+  const val = getTiltValue(e);
+  if (val === null || val === undefined) return;
+  if (state.neutralTilt === null){ state.neutralTilt = val; return; }
+  const diff = val - state.neutralTilt;
 
   if (state.waitingForNeutral){
     if (Math.abs(diff) < DEADZONE) state.waitingForNeutral = false;
@@ -497,6 +512,7 @@ function onTilt(e){
     registerResult(false); // tilt down = wrong
   }
 }
+
 
 /* ---- Touch fallback: top half = correct, bottom half = wrong ---- */
 document.getElementById('zoneCorrect').addEventListener('click', () => registerResult(true));
